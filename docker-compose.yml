@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # ==============================
+  # 1. The Spring Boot Application
+  # ==============================
+  carrentz-backend:
+    # CHANGED: 'build: .' tells Docker to use the Dockerfile in current dir
+    build: .
+    container_name: carrentz-backend
+
+    # Host Port 8085 -> Container Port 8084
+    # (Matches SERVER_PORT=8084 below)
+    ports:
+      - "8085:8084"
+
+    restart: always
+    depends_on:
+      - postgres-v2
+
+    environment:
+      # Override the default 'local' profile to use PostgreSQL
+      - SPRING_PROFILES_ACTIVE=default
+      # This overrides the default port to match your mapping
+      - SERVER_PORT=8084
+
+      # CONNECTING TO LOCAL DOCKER POSTGRES
+      # Note: hostname matches the service name 'postgres-v2' below
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-v2:5432/carrentz_db
+      - SPRING_DATASOURCE_USERNAME=testuser
+      - SPRING_DATASOURCE_PASSWORD=testpassword
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_JPA_SHOW_SQL=true
+
+      # Security & API Keys
+      - APPLICATION_SECURITY_JWT_SECRET_KEY=${APPLICATION_SECURITY_JWT_SECRET_KEY}
+      - APPLICATION_SECURITY_JWT_EXPIRATION=${APPLICATION_SECURITY_JWT_EXPIRATION}
+      - APPLICATION_SECURITY_JWT_REFRESH_TOKEN_EXPIRATION=${APPLICATION_SECURITY_JWT_REFRESH_TOKEN_EXPIRATION}
+      - SPRING_MAIL_USERNAME=${SPRING_MAIL_USERNAME}
+      - SPRING_MAIL_PASSWORD=${SPRING_MAIL_PASSWORD}
+      - NOTIFICATION_CLIENT_ID=${NOTIFICATION_CLIENT_ID}
+      - NOTIFICATION_CLIENT_SECRET=${NOTIFICATION_CLIENT_SECRET}
+
+  # ==============================
+  # 2. The Isolated Test Database
+  # ==============================
+  postgres-v2:
+    image: postgres:15-alpine
+    container_name: carrentz-postgres
+    restart: always
+    environment:
+      - POSTGRES_DB=carrentz_db
+      - POSTGRES_USER=testuser
+      - POSTGRES_PASSWORD=testpassword
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_v2_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_v2_data:
